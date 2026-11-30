@@ -1,0 +1,33 @@
+name: GH-126743 Linux verification
+
+on:
+  push:
+    branches:
+      - codex/ci-gh-126743-linux
+
+permissions:
+  contents: read
+
+jobs:
+  pool-tests:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build CPython Debug
+        run: |
+          ./configure --with-pydebug
+          make -j2
+      - name: Repeat bounded pool termination regressions
+        run: |
+          for run in $(seq 1 12); do
+            ./python -E -m test --timeout 120 -m '*TestPoolTermination*' \
+              test_multiprocessing_fork.test_processes \
+              test_multiprocessing_forkserver.test_processes
+          done
+      - name: Check fork and forkserver suites
+        run: |
+          ./python -E -m test -j2 --timeout 240 \
+            test_multiprocessing_fork test_multiprocessing_forkserver
